@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        distro: [humble, jazzy]
+    container: ros:${{ matrix.distro }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install test deps
+        run: apt-get update && apt-get install -y python3-pytest python3-yaml
+      - name: Unit tests
+        run: python3 -m pytest -q
+      - name: Build package
+        shell: bash
+        run: |
+          source /opt/ros/${{ matrix.distro }}/setup.bash
+          mkdir -p ws/src && cp -r . ws/src/rosmedic && cd ws
+          colcon build --packages-select rosmedic
+          source install/setup.bash
+          ros2 medic rules

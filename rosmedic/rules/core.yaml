@@ -1,0 +1,93 @@
+# Knowledge base: symptom -> cause -> fix. Add rules here (no Python needed!).
+# Checks emit a rule_id; the engine fills in title / cause / fix / docs from this file.
+- id: QOS_RELIABILITY_MISMATCH
+  title: Publisher and subscriber reliability are incompatible
+  cause: The publisher is BEST_EFFORT but the subscriber asks for RELIABLE. DDS refuses to connect them, so no messages arrive (and no error is printed).
+  fix: Make the subscriber BEST_EFFORT (sensor data profile) or make the publisher RELIABLE.
+  docs: https://docs.ros.org/en/rolling/Concepts/Intermediate/About-Quality-of-Service-Settings.html
+
+- id: QOS_DURABILITY_MISMATCH
+  title: Subscriber wants TRANSIENT_LOCAL but publisher is VOLATILE
+  cause: A late-joining subscriber requests stored messages, but the publisher does not keep any. The endpoints will not connect.
+  fix: Make the subscriber VOLATILE, or make the publisher TRANSIENT_LOCAL (typical for maps and static data).
+  docs: https://docs.ros.org/en/rolling/Concepts/Intermediate/About-Quality-of-Service-Settings.html
+
+- id: TOPIC_NO_PUBLISHER
+  title: Subscriber is waiting on a topic nobody publishes
+  cause: Usually a typo, a missing namespace/remap, or the publishing node is not running.
+  fix: Start the publisher, or remap the subscriber to the real topic name.
+
+- id: TOPIC_TYPE_MISMATCH
+  title: Same topic name, different message types
+  cause: Publisher and subscriber use different message types, so they can never communicate.
+  fix: Use the same message type on both sides (check the package versions too).
+
+- id: TOPIC_SILENT
+  title: Publishers exist but sent nothing during the sample window
+  cause: The publisher may be stalled, waiting for an input, or only publishes on events.
+  fix: Run `ros2 topic echo` on the topic and check the publishing node's logs.
+
+- id: TF_MULTIPLE_PARENTS
+  title: A frame has more than one parent
+  cause: Two nodes publish a transform to the same child frame with different parents. TF trees must be trees.
+  fix: Keep one publisher per child frame (often a duplicated static_transform_publisher or a robot_state_publisher clash).
+
+- id: TF_LOOP
+  title: The TF graph contains a loop
+  cause: Frames reference each other in a cycle, so lookups fail or flip randomly.
+  fix: Break the cycle by removing or renaming one of the offending transforms.
+
+- id: TF_MULTIPLE_ROOTS
+  title: The TF graph has several disconnected trees
+  cause: Some frames cannot be transformed to others (for example map and odom are not connected).
+  fix: Publish the missing link between the roots (localization, or a static transform).
+
+- id: TF_STALE
+  title: A transform lags behind the others
+  cause: Its timestamps are much older (or newer) than other transforms. Common with mixed sim/wall time or a stalled publisher.
+  fix: Check use_sim_time on the publisher and that its source is running.
+
+- id: TF_NO_PATH
+  title: No transform path between the requested frames
+  cause: The frames are in different trees, or one of them is not published (typo?).
+  fix: Publish the missing link; for a fixed mounting use a static transform.
+
+- id: SIMTIME_MISMATCH
+  title: Some nodes use simulation time, others do not
+  cause: Mixing wall time and /clock time makes TF, timers and message filters drop data silently.
+  fix: Set use_sim_time consistently for all nodes.
+
+- id: SIMTIME_NO_CLOCK
+  title: A node waits for /clock but nothing publishes it
+  cause: use_sim_time is true but no simulator or `ros2 bag play --clock` is running, so the node's time never advances.
+  fix: Start the clock source, or set use_sim_time to false.
+
+- id: ENV_NOT_SOURCED
+  title: ROS 2 environment is not sourced
+  cause: ROS_DISTRO / AMENT_PREFIX_PATH are missing or rclpy cannot be imported.
+  fix: Source /opt/ros/<distro>/setup.bash and your workspace install/setup.bash.
+
+- id: ENV_DOMAIN_ID_INVALID
+  title: ROS_DOMAIN_ID is not a valid number
+  cause: Valid values are integers 0-232 (0-101 is the safe range on all platforms).
+  fix: export ROS_DOMAIN_ID=0
+
+- id: ENV_DOMAIN_ID_RANGE
+  title: ROS_DOMAIN_ID is above 101
+  cause: Values above 101 can collide with the OS ephemeral port range and cause flaky discovery.
+  fix: Use a value between 0 and 101.
+
+- id: ENV_LOCALHOST_ONLY
+  title: Discovery is limited to this machine
+  cause: ROS_LOCALHOST_ONLY=1 or ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST hides nodes on other computers.
+  fix: Unset it (or use SUBNET) if you expect other machines to be visible.
+
+- id: PKG_MISSING_DEPEND
+  title: package.xml is missing dependencies that the code uses
+  cause: The code imports/includes ROS packages that are not declared. It builds on your machine but breaks in CI, Docker and for other users.
+  fix: Add the missing <depend>/<exec_depend> entries (auto-fix available).
+
+- id: CHECK_ERROR
+  title: A check crashed
+  cause: An internal error occurred while running a check. This is a ros2-medic bug or an unusual ROS setup.
+  fix: Re-run with --only to isolate it and please open an issue.
