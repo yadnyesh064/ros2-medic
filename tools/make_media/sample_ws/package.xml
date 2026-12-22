@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>my_robot</name>
+  <version>0.1.0</version>
+  <description>Demo robot</description>
+  <maintainer email="a@b.c">dev</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <depend>rclpy</depend>
+</package>
